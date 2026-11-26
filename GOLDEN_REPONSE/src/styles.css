@@ -63,15 +63,15 @@
   --radius: 0.75rem;
 
   /* Emerald Prestige — deep emerald base with warm cream + gold accents */
-  --background: oklch(0.985 0.012 95);             /* warm cream #f5f0e0-ish */
-  --foreground: oklch(0.22 0.045 165);             /* deep emerald ink */
+  --background: oklch(0.985 0.012 95); /* warm cream #f5f0e0-ish */
+  --foreground: oklch(0.22 0.045 165); /* deep emerald ink */
 
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.22 0.045 165);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.045 165);
 
-  --primary: oklch(0.32 0.07 165);                 /* deep emerald */
+  --primary: oklch(0.32 0.07 165); /* deep emerald */
   --primary-foreground: oklch(0.985 0.012 95);
 
   --secondary: oklch(0.94 0.015 100);
@@ -80,10 +80,10 @@
   --muted: oklch(0.94 0.012 95);
   --muted-foreground: oklch(0.48 0.025 160);
 
-  --accent: oklch(0.45 0.085 165);                 /* mid emerald */
+  --accent: oklch(0.45 0.085 165); /* mid emerald */
   --accent-foreground: oklch(0.985 0.012 95);
 
-  --gold: oklch(0.78 0.13 85);                     /* prestige gold */
+  --gold: oklch(0.78 0.13 85); /* prestige gold */
   --gold-foreground: oklch(0.22 0.045 165);
 
   --destructive: oklch(0.55 0.2 27);
@@ -163,17 +163,36 @@
     font-feature-settings: "ss01", "cv01";
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
     font-weight: 700;
   }
 }
 
-@utility text-gold { color: var(--gold); }
-@utility bg-gold { background-color: var(--gold); }
-@utility font-display { font-family: var(--font-display); }
-@utility bg-gradient-emerald { background-image: var(--gradient-emerald); }
-@utility bg-gradient-gold { background-image: var(--gradient-gold); }
-@utility shadow-prestige { box-shadow: var(--shadow-prestige); }
-@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility text-gold {
+  color: var(--gold);
+}
+@utility bg-gold {
+  background-color: var(--gold);
+}
+@utility font-display {
+  font-family: var(--font-display);
+}
+@utility bg-gradient-emerald {
+  background-image: var(--gradient-emerald);
+}
+@utility bg-gradient-gold {
+  background-image: var(--gradient-gold);
+}
+@utility shadow-prestige {
+  box-shadow: var(--shadow-prestige);
+}
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
+}
