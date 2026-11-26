@@ -75,7 +75,7 @@ function Hero() {
 
         <div className="mt-20 mx-auto max-w-5xl rounded-3xl border border-border bg-card shadow-prestige overflow-hidden">
           <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
-            <Stat label="Avg ATS uplift" value="+34%" />
+            <Stat label="ATS subscores" value="4" />
             <Stat label="Interview Qs / minute" value="20+" />
             <Stat label="Resumes parsed" value="PDF · DOCX" />
           </div>
@@ -100,7 +100,7 @@ const FEATURES = [
   { icon: MessageSquare, title: "Tailored interview prep", body: "Technical, behavioral and project questions generated from your resume and target role." },
   { icon: TrendingUp, title: "Skill gap roadmap", body: "Actionable recommendations: certifications, courses, projects and quick wins." },
   { icon: ShieldCheck, title: "Private & secure", body: "Your resumes are stored privately with row-level security. You own your data." },
-  { icon: Sparkles, title: "Real-time AI insights", body: "Streaming AI feedback the moment your resume is uploaded." },
+  { icon: Sparkles, title: "Practice with feedback", body: "Answer questions in practice mode and get instant scoring, STAR feedback and follow-ups." },
 ];
 
 function Features() {
