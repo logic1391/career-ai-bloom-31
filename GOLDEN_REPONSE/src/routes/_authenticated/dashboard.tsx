@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 import {
   CartesianGrid,
   Line,
@@ -11,7 +12,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Upload, FileText, Target, MessageSquare, Trash2, Eye } from "lucide-react";
+import { Upload, FileText, Target, MessageSquare, Trash2, Eye, Loader2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,7 +50,7 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
 
 function Dashboard() {
-  const { resumes, reload } = useResumes();
+  const { resumes, loading: loadingResumes, reload } = useResumes();
   const [analyses, setAnalyses] = useState<AnalysisRow[]>([]);
   const [sessions, setSessions] = useState<InterviewSessionRow[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -111,7 +113,7 @@ function Dashboard() {
       );
       await reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(friendlyError(err, "Upload failed"));
       // Don't leave orphaned files in storage if a later step failed.
       if (uploadedPath) await supabase.storage.from("resumes").remove([uploadedPath]);
     } finally {
@@ -176,11 +178,23 @@ function Dashboard() {
         }}
         onDragLeave={() => setDragging(false)}
       >
-        <Upload className="size-10 mx-auto text-accent" aria-hidden />
+        {uploading ? (
+          <Loader2 className="size-10 mx-auto text-accent animate-spin" aria-hidden />
+        ) : (
+          <Upload className="size-10 mx-auto text-accent" aria-hidden />
+        )}
         <h2 className="mt-4 font-display text-xl font-bold">
-          {uploading ? "Processing…" : "Drop your resume here or click to browse"}
+          {uploading
+            ? "Reading and parsing your resume…"
+            : dragging
+              ? "Release to upload"
+              : "Drop your resume here or click to browse"}
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">PDF or DOCX · up to 5MB</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          {uploading
+            ? "This usually takes a few seconds."
+            : "PDF or DOCX · up to 5MB · text-based files only"}
+        </p>
         <input
           ref={inputRef}
           type="file"
@@ -198,7 +212,7 @@ function Dashboard() {
           <h2 id="progress-h" className="font-display text-xl font-bold">
             Progress
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
             <StatCard label="Resumes" value={resumes.length} />
             <StatCard label="ATS analyses" value={analyses.length} />
             <StatCard label="Average ATS score" value={avg ?? "—"} />
@@ -211,7 +225,12 @@ function Dashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ left: -20, right: 8, top: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                    <XAxis dataKey="n" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 12 }}
+                      interval="preserveStartEnd"
+                      stroke="var(--muted-foreground)"
+                    />
                     <YAxis
                       domain={[0, 100]}
                       tick={{ fontSize: 12 }}
@@ -290,6 +309,46 @@ function Dashboard() {
               )}
             </Card>
           </div>
+        </section>
+      )}
+
+      {loadingResumes && (
+        <div className="grid md:grid-cols-2 gap-4" aria-hidden>
+          <Skeleton className="h-36 rounded-xl" />
+          <Skeleton className="h-36 rounded-xl" />
+        </div>
+      )}
+
+      {!loadingResumes && resumes.length === 0 && (
+        <section aria-labelledby="next-h">
+          <h2 id="next-h" className="font-display text-xl font-bold mb-4">
+            What happens after you upload
+          </h2>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {[
+              {
+                icon: FileText,
+                t: "We parse it",
+                d: "Contact details, skills, experience, education and projects are extracted so you can check them.",
+              },
+              {
+                icon: Target,
+                t: "Score it against a job",
+                d: "Paste any job description for an ATS score, missing keywords and a learning roadmap.",
+              },
+              {
+                icon: MessageSquare,
+                t: "Practice the interview",
+                d: "Get questions tailored to your resume and role, then practice answers for instant feedback.",
+              },
+            ].map((step) => (
+              <li key={step.t} className="rounded-xl border border-border bg-card p-5">
+                <step.icon className="size-5 text-accent" aria-hidden />
+                <h3 className="mt-3 font-semibold">{step.t}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{step.d}</p>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

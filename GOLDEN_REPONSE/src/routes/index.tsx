@@ -84,8 +84,8 @@ function Hero() {
           <Sparkles className="size-3.5 text-gold" />
           AI-powered career intelligence
         </div>
-        <h1 className="mt-8 font-display text-5xl sm:text-7xl font-extrabold tracking-tight max-w-4xl mx-auto leading-[1.05]">
-          Make every resume <span className="text-gold">interview-ready</span>.
+        <h1 className="mt-8 font-display text-[2.5rem] sm:text-7xl text-balance font-extrabold tracking-tight max-w-4xl mx-auto leading-[1.05]">
+          Make every resume <span className="text-gold whitespace-nowrap">interview-ready</span>.
         </h1>
         <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto">
           Upload your resume, paste a job description, and get an ATS score, missing-keyword report,
@@ -110,7 +110,7 @@ function Hero() {
         <div className="mt-20 mx-auto max-w-5xl rounded-3xl border border-border bg-card shadow-prestige overflow-hidden">
           <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
             <Stat label="ATS subscores" value="4" />
-            <Stat label="Interview Qs / minute" value="20+" />
+            <Stat label="Interview question types" value="4" />
             <Stat label="Resumes parsed" value="PDF · DOCX" />
           </div>
         </div>

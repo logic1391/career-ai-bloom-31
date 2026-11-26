@@ -1,8 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CheckCircle2, XCircle, Lightbulb, Route as RouteIcon, ExternalLink } from "lucide-react";
+import { friendlyError } from "@/lib/errors";
+import {
+  Target,
+  CheckCircle2,
+  XCircle,
+  Lightbulb,
+  Route as RouteIcon,
+  ExternalLink,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +23,7 @@ import { buildLearningPlan } from "@/lib/career-engine";
 import type { AtsAnalysis } from "@/lib/career-types";
 import { useResumes, useSelectedResume } from "@/lib/resumes";
 import { EngineBadge } from "@/components/engine-badge";
+import { ResultEmpty, ResultError, ResultLoading } from "@/components/result-state";
 
 export const Route = createFileRoute("/_authenticated/analyze")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -32,10 +41,18 @@ function Analyze() {
   const [jobDescription, setJobDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AtsAnalysis | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const run = useServerFn(analyzeATS);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // On narrow screens the results sit below the form; bring them into view.
+  useEffect(() => {
+    if ((loading || result || error) && window.matchMedia("(max-width: 1023px)").matches)
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loading, result, error]);
+
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const resume = resumes.find((r) => r.id === selected);
     if (!resume) return toast.error("Select a resume");
     if (!resume.raw_text || resume.raw_text.length < 20)
@@ -44,6 +61,7 @@ function Analyze() {
       return toast.error("Paste a job description (at least 20 characters).");
     setLoading(true);
     setResult(null);
+    setError(null);
     try {
       const r = await run({
         data: { resumeText: resume.raw_text, jobTitle: jobTitle.trim(), jobDescription },
@@ -73,7 +91,7 @@ function Analyze() {
       }
       toast.success("Analysis complete");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Analysis failed");
+      setError(friendlyError(err, "Analysis failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -147,15 +165,20 @@ function Analyze() {
         )}
       </Card>
 
-      <div aria-live="polite">
-        {!result && !loading && (
-          <Card className="p-12 text-center text-muted-foreground">
-            Run an analysis to see results here.
-          </Card>
+      <div aria-live="polite" ref={resultsRef} className="scroll-mt-28">
+        {!result && !loading && !error && (
+          <ResultEmpty icon={<Target className="size-5" aria-hidden />} title="No analysis yet">
+            Pick a resume, paste the job description, and run the analysis to see your ATS score,
+            keyword gaps and a learning roadmap.
+          </ResultEmpty>
         )}
         {loading && (
-          <Card className="p-12 text-center text-muted-foreground">Reviewing your resume…</Card>
+          <ResultLoading
+            label="Reviewing your resume…"
+            detail="Matching keywords, skills and experience against the job."
+          />
         )}
+        {error && !loading && <ResultError message={error} onRetry={() => void submit()} />}
         {result && (
           <div className="space-y-6">
             <Card className="p-8 bg-gradient-emerald text-primary-foreground">
@@ -171,7 +194,8 @@ function Analyze() {
               <Progress
                 value={result.overall_score}
                 aria-label="Overall ATS score"
-                className="mt-4 bg-white/10"
+                className="mt-4 bg-white/15"
+                indicatorClassName="bg-gold"
               />
             </Card>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
