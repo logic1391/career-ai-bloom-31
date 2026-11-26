@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { MessageSquare } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { EngineBadge } from "@/components/engine-badge";
+import { ResultEmpty, ResultError, ResultLoading } from "@/components/result-state";
 import { evaluateAnswer, generateInterview } from "@/lib/ai.functions";
 import type { AnswerFeedback, Difficulty, Engine, InterviewQuestion } from "@/lib/career-types";
 import { useResumes, useSelectedResume } from "@/lib/resumes";
@@ -47,6 +50,8 @@ function Interview() {
   const [loading, setLoading] = useState(false);
   const [questions, setQuestions] = useState<InterviewQuestion[] | null>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<(typeof CATEGORIES)[number]>("all");
   const [feedback, setFeedback] = useState<Record<number, AnswerFeedback>>({});
   const run = useServerFn(generateInterview);
@@ -78,8 +83,13 @@ function Interview() {
       });
   }, [sessionId, setSelected]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if ((loading || error) && window.matchMedia("(max-width: 1023px)").matches)
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loading, error]);
+
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const resume = resumes.find((r) => r.id === selected);
     if (!resume || !jobTitle.trim()) return toast.error("Select resume and enter a target role");
     if (!resume.raw_text || resume.raw_text.length < 20)
@@ -87,6 +97,7 @@ function Interview() {
     setLoading(true);
     setQuestions(null);
     setFeedback({});
+    setError(null);
     try {
       const r = await run({
         data: {
@@ -114,7 +125,7 @@ function Interview() {
       }
       toast.success(`Generated ${r.questions.length} questions`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Generation failed");
+      setError(friendlyError(err, "Could not generate questions. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -211,17 +222,23 @@ function Interview() {
         )}
       </Card>
 
-      <div aria-live="polite" className="space-y-4">
-        {!questions && !loading && (
-          <Card className="p-12 text-center text-muted-foreground">
-            Your tailored questions will appear here.
-          </Card>
+      <div aria-live="polite" ref={resultsRef} className="space-y-4 scroll-mt-28">
+        {!questions && !loading && !error && (
+          <ResultEmpty
+            icon={<MessageSquare className="size-5" aria-hidden />}
+            title="No questions yet"
+          >
+            Enter your target role and level to get technical, behavioral, project and HR questions,
+            then practice your answers for instant feedback.
+          </ResultEmpty>
         )}
         {loading && (
-          <Card className="p-12 text-center text-muted-foreground">
-            Crafting personalized questions…
-          </Card>
+          <ResultLoading
+            label="Crafting personalized questions…"
+            detail="Tailoring them to your resume and target role."
+          />
         )}
+        {error && !loading && <ResultError message={error} onRetry={() => void submit()} />}
         {questions && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -260,9 +277,9 @@ function Interview() {
                 {visible.map(({ q, i }) => (
                   <AccordionItem key={i} value={`q${i}`}>
                     <AccordionTrigger className="px-4 hover:no-underline">
-                      <div className="flex items-start gap-3 text-left">
+                      <div className="flex flex-1 items-start gap-3 text-left pr-2">
                         <span
-                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full font-semibold shrink-0 ${CAT_COLORS[q.category] ?? "bg-muted"}`}
+                          className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full font-semibold shrink-0 w-[5.5rem] text-center mt-0.5 ${CAT_COLORS[q.category] ?? "bg-muted"}`}
                         >
                           {q.category}
                         </span>
@@ -343,7 +360,7 @@ function PracticeAnswer({
       });
       onFeedback(f);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Feedback failed");
+      toast.error(friendlyError(err, "Feedback failed"));
     } finally {
       setBusy(false);
     }
@@ -372,21 +389,34 @@ function PracticeAnswer({
             <span className="font-semibold">Score: {feedback.score}/100</span>
             <EngineBadge engine={feedback.engine} />
           </div>
-          {feedback.strengths.length > 0 && (
-            <ul className="list-disc pl-5 text-muted-foreground">
-              {feedback.strengths.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ul>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {feedback.strengths.length > 0 && (
+              <div>
+                <div className="text-xs font-semibold text-muted-foreground mb-1">Worked well</div>
+                <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
+                  {feedback.strengths.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {feedback.improvements.length > 0 && (
+              <div>
+                <div className="text-xs font-semibold text-muted-foreground mb-1">To improve</div>
+                <ul className="list-disc pl-5 space-y-1">
+                  {feedback.improvements.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          {feedback.follow_up && (
+            <p>
+              <span className="font-medium">Follow-up: </span>
+              <span className="italic">{feedback.follow_up}</span>
+            </p>
           )}
-          {feedback.improvements.length > 0 && (
-            <ul className="list-disc pl-5">
-              {feedback.improvements.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ul>
-          )}
-          {feedback.follow_up && <p className="italic">Follow-up: {feedback.follow_up}</p>}
         </div>
       )}
     </div>
