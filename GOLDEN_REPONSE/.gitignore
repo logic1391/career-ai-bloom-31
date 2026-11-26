@@ -30,3 +30,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Vite dependency cache
+.vite
+
+# Local env overrides (the committed .env only holds public Supabase publishable keys)
+.env.local
+.env.*.local
