@@ -76,14 +76,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Prestige — AI Resume & Interview Intelligence" },
-      { name: "description", content: "Score your resume against any job, generate tailored interview questions, and get an AI-built career roadmap." },
+      {
+        name: "description",
+        content:
+          "Score your resume against any job, generate tailored interview questions, and get an AI-built career roadmap.",
+      },
       { property: "og:title", content: "Prestige — AI Resume & Interview Intelligence" },
-      { property: "og:description", content: "Score your resume against any job, generate tailored interview questions, and get an AI-built career roadmap." },
+      {
+        property: "og:description",
+        content:
+          "Score your resume against any job, generate tailored interview questions, and get an AI-built career roadmap.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Prestige — AI Resume & Interview Intelligence" },
-      { name: "twitter:description", content: "Score your resume against any job, generate tailored interview questions, and get an AI-built career roadmap." },
+      {
+        name: "twitter:description",
+        content:
+          "Score your resume against any job, generate tailored interview questions, and get an AI-built career roadmap.",
+      },
     ],
     links: [
       {
@@ -128,7 +140,9 @@ function AuthSync() {
   const router = useRouter();
   const queryClient = useQueryClient();
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
       router.invalidate();
       queryClient.invalidateQueries();
     });
